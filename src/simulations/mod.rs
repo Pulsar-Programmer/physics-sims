@@ -1,3 +1,5 @@
+pub mod expr;
+pub mod projectile_lab;
 pub mod kinematics;
 pub mod force;
 pub mod energy;

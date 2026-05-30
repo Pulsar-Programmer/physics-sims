@@ -238,7 +238,11 @@ pub fn equations_ui(
                                     );
 
                                     let inner = rect.shrink2(egui::vec2(10.0, 8.0));
-                                    let mut child = ui.child_ui(inner, egui::Layout::top_down(egui::Align::LEFT), None);
+                                    let mut child = ui.new_child(
+                                        egui::UiBuilder::new()
+                                            .max_rect(inner)
+                                            .layout(egui::Layout::top_down(egui::Align::LEFT)),
+                                    );
 
                                     child.add_space(3.0);
                                     // Pre-rendered LaTeX image if available, else plaintext.

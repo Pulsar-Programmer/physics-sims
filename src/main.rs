@@ -9,6 +9,7 @@ mod equations;
 mod simulations;
 
 use simulations::{
+    projectile_lab::ProjectileLabPlugin,
     kinematics::KinematicsPlugin,
     force::ForcePlugin,
     energy::EnergyPlugin,
@@ -45,6 +46,7 @@ fn main() {
         .add_plugins(menu::MainMenuPlugin)
         .add_plugins(problems::ProblemsMenuPlugin)
         .add_plugins(equations::EquationsPlugin)
+        .add_plugins(ProjectileLabPlugin)
         .add_plugins(KinematicsPlugin)
         .add_plugins(ForcePlugin)
         .add_plugins(EnergyPlugin)
