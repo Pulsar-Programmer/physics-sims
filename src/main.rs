@@ -1,8 +1,10 @@
 use bevy::prelude::*;
-use bevy_egui::{EguiPlugin, EguiPrimaryContextPass, PrimaryEguiContext};
+use bevy_egui::{EguiGlobalSettings, EguiPlugin, PrimaryEguiContext};
 
 mod state;
+mod shortcuts;
 mod menu;
+mod problems;
 mod equations;
 mod simulations;
 
@@ -29,8 +31,19 @@ fn main() {
             }),
         )
         .add_plugins(EguiPlugin::default())
+        // We spawn our own primary-context camera (`spawn_primary_camera`), so
+        // disable bevy_egui's auto-creation. Must be set before its PreStartup /
+        // PreUpdate `setup_primary_egui_context_system` runs — otherwise it tags a
+        // *second* PrimaryEguiContext onto another camera entity, which surfaces as
+        // a "Camera without render graph" warning and panics `ctx_mut()`
+        // ("Multiple entities fit the query").
+        .insert_resource(EguiGlobalSettings {
+            auto_create_primary_context: false,
+            ..default()
+        })
         .init_state::<state::AppState>()
         .add_plugins(menu::MainMenuPlugin)
+        .add_plugins(problems::ProblemsMenuPlugin)
         .add_plugins(equations::EquationsPlugin)
         .add_plugins(KinematicsPlugin)
         .add_plugins(ForcePlugin)

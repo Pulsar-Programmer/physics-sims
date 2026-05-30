@@ -20,6 +20,13 @@ pub fn main_menu_ui(
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
 
+    // Keyboard shortcuts — the bracketed glyphs in the buttons are the keys.
+    if !ctx.wants_keyboard_input() {
+        if crate::shortcuts::typed(ctx, "=") { next_state.set(AppState::EquationsReference); }
+        if crate::shortcuts::typed(ctx, ">") { next_state.set(AppState::ProblemsMenu); }
+        // [N] Interactive Notes is coming soon — no shortcut yet.
+    }
+
     let mut style = (*ctx.style()).clone();
     style.visuals.panel_fill = egui::Color32::from_rgb(13, 13, 20);
     style.visuals.override_text_color = Some(egui::Color32::from_rgb(220, 218, 255));
@@ -41,8 +48,8 @@ pub fn main_menu_ui(
             );
             ui.add_space(32.0);
 
-            // ── Reference ──────────────────────────────────────────────────
-            ui.label(egui::RichText::new("REFERENCE").size(12.0).italics()
+            // ── Equations ──────────────────────────────────────────────────
+            ui.label(egui::RichText::new("EQUATIONS").size(12.0).italics()
                 .color(egui::Color32::from_rgb(80, 75, 120)));
             ui.add_space(4.0);
 
@@ -58,33 +65,38 @@ pub fn main_menu_ui(
 
             ui.add_space(28.0);
 
-            // ── Simulations ────────────────────────────────────────────────
-            ui.label(egui::RichText::new("SIMULATIONS").size(12.0).italics()
+            // ── Problems & Simulations ─────────────────────────────────────
+            ui.label(egui::RichText::new("PROBLEMS & SIMULATIONS").size(12.0).italics()
                 .color(egui::Color32::from_rgb(80, 75, 120)));
             ui.add_space(4.0);
 
-            // Store as tuples of owned values; iterate with index to avoid && double-ref issues
-            let sims: [(& str, &str, AppState, egui::Color32); 5] = [
-                ("[o]", "Projectile Motion",     AppState::SimKinematics, egui::Color32::from_rgb(79, 156, 249)),
-                ("[F]", "Force & Dynamics",      AppState::SimForce,      egui::Color32::from_rgb(249, 123, 79)),
-                ("[E]", "Energy & Springs",      AppState::SimEnergy,     egui::Color32::from_rgb(72, 199, 142)),
-                ("[p]", "Momentum & Collisions", AppState::SimMomentum,   egui::Color32::from_rgb(255, 204, 77)),
-                ("[@]", "Rotation & Torque",     AppState::SimRotation,   egui::Color32::from_rgb(171, 89, 236)),
-            ];
-
-            for (prefix, label, target, col) in sims {
-                let btn = egui::Button::new(
-                    egui::RichText::new(format!("{}  {}", prefix, label))
-                        .size(14.0).color(col),
-                )
-                .min_size(egui::vec2(300.0, 40.0))
-                .fill(col.gamma_multiply(0.12))
-                .stroke(egui::Stroke::new(1.0, col.gamma_multiply(0.4)));
-
-                if ui.add(btn).clicked() {
-                    next_state.set(target);
-                }
+            if ui.add(
+                egui::Button::new(egui::RichText::new("[>]  Problems & Simulations").size(15.0))
+                    .min_size(egui::vec2(300.0, 44.0))
+                    .fill(egui::Color32::from_rgb(30, 28, 55)),
+            ).clicked() {
+                next_state.set(AppState::ProblemsMenu);
             }
+            ui.label(egui::RichText::new("Interactive simulations across every topic")
+                .size(12.0).color(egui::Color32::from_rgb(80, 75, 120)));
+
+            ui.add_space(28.0);
+
+            // ── Interactive Notes (coming soon) ────────────────────────────
+            ui.label(egui::RichText::new("INTERACTIVE NOTES").size(12.0).italics()
+                .color(egui::Color32::from_rgb(80, 75, 120)));
+            ui.add_space(4.0);
+
+            let notes_btn = egui::Button::new(
+                egui::RichText::new("[N]  Interactive Notes        COMING SOON")
+                    .size(15.0)
+                    .color(egui::Color32::from_rgb(110, 105, 150)),
+            )
+            .min_size(egui::vec2(300.0, 44.0))
+            .fill(egui::Color32::from_rgb(20, 19, 34));
+            ui.add_enabled(false, notes_btn);
+            ui.label(egui::RichText::new("Guided, interactive lesson notes -- in development")
+                .size(12.0).color(egui::Color32::from_rgb(80, 75, 120)));
         });
     });
 

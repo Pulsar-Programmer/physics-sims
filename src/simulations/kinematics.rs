@@ -47,6 +47,7 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut sim: ResMut<KinematicsState>,
+    mut ambient: ResMut<GlobalAmbientLight>,
     mut cam_q: Query<&mut Transform, With<AppCamera>>,
 ) {
     *sim = KinematicsState::default();
@@ -57,7 +58,10 @@ fn setup(
             .looking_at(Vec3::new(20.0, 5.0, 0.0), Vec3::Y);
     }
 
-    commands.spawn((AmbientLight { brightness: 600.0, ..default() }, SimEntity));
+    // Scene-wide ambient — set the global resource rather than spawning a
+    // standalone `AmbientLight` (which in Bevy 0.18 `#[require(Camera)]`s and
+    // would create a bare camera entity with no render graph).
+    ambient.brightness = 600.0;
     commands.spawn((
         DirectionalLight { illuminance: 8000.0, shadows_enabled: true, ..default() },
         Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.8, 0.4, 0.0)),
@@ -143,7 +147,7 @@ fn ui(
 
     egui::SidePanel::left("kin_panel").exact_width(280.0).show(ctx, |ui| {
         ui.add_space(8.0);
-        if ui.button("<- Back to Equations").clicked() { next_state.set(AppState::EquationsReference); }
+        if ui.button("<- Back to Problems").clicked() { next_state.set(AppState::ProblemsMenu); }
         ui.add_space(10.0);
         ui.label(egui::RichText::new("Projectile Motion").size(18.0).strong()
             .color(egui::Color32::from_rgb(79, 156, 249)));

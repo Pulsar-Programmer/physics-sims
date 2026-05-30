@@ -108,6 +108,41 @@ jobs:
 
 ---
 
+## Deploying to Vercel (build in CI, keep your domain)
+
+Vercel's build environment has no Rust/Trunk, so GitHub Actions builds the WASM
+bundle and ships the finished files to your existing Vercel project with
+`vercel deploy --prebuilt`. The workflow lives at
+`.github/workflows/deploy-vercel.yml`; your Vercel project and custom domain are
+untouched.
+
+**One-time setup:**
+
+1. Link the repo to your Vercel project once, locally, to get its IDs:
+   ```sh
+   npm i -g vercel
+   vercel link          # pick the existing project
+   cat .vercel/project.json   # shows "orgId" and "projectId"
+   ```
+   (You can delete the local `.vercel/` afterward — it's gitignored.)
+2. Create a token at **vercel.com → Account Settings → Tokens**.
+3. In GitHub → repo **Settings → Secrets and variables → Actions**, add:
+   - `VERCEL_TOKEN` — the token from step 2
+   - `VERCEL_ORG_ID` — `orgId` from step 1
+   - `VERCEL_PROJECT_ID` — `projectId` from step 1
+
+**Turn off Vercel's own build** (important): your project may be connected to
+the GitHub repo with auto-deploy. Vercel would then *also* try to build on every
+push — and fail, since it has no Rust. In Vercel → Project → **Settings → Git**,
+set the **Ignored Build Step** command to `exit 0`. That skips Vercel's builder,
+so the only thing that deploys is this workflow's `vercel deploy --prebuilt`.
+
+Push to `main` (or run the workflow manually from the Actions tab) and it builds
++ deploys to production. Because CI rebuilds `dist/` every time, `dist/` is
+gitignored and never committed.
+
+---
+
 ## Project Structure
 
 ```
@@ -135,3 +170,26 @@ physics-sims/
 4. Add a menu button in `src/menu.rs` that transitions to the new state
 
 The equation reference plugin (`src/equations/`) is a clean example to follow.
+
+---
+
+## Equation Rendering (LaTeX → SVG)
+
+Each `Equation` in `src/equations/data.rs` has a `latex:` field. These are
+pre-rendered to SVG by MathJax, embedded into the binary by `build.rs`, and
+rasterized at runtime with resvg (`src/equations/eqsvg.rs`). Equations with an
+empty `latex:` fall back to the Unicode `formula:` text.
+
+**To regenerate after editing any `latex:` field:**
+
+```sh
+cd tools
+npm install        # first time only
+npm run gen        # writes assets/eq/<hash>.svg, then just rebuild the app
+```
+
+`tools/gen_svg.mjs` parses `data.rs`, renders each LaTeX string, and names the
+file by an FNV-1a hash of the LaTeX (matched at runtime in `eqsvg.rs`). The
+generated SVGs in `assets/eq/` are committed, so a plain `cargo`/`trunk` build
+needs no Node. Preview helpers: `cargo run --example eq_png -- <svg>` and
+`cargo run --example eq_montage -- assets/eq/*.svg`.

@@ -1,4 +1,5 @@
 pub mod data;
+pub mod eqsvg;
 
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPrimaryContextPass};
@@ -11,6 +12,7 @@ pub struct EquationsPlugin;
 impl Plugin for EquationsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<EquationsUiState>()
+            .init_resource::<eqsvg::EqTextures>()
             .add_systems(
                 EguiPrimaryContextPass,
                 equations_ui.run_if(in_state(AppState::EquationsReference)),
@@ -45,9 +47,27 @@ fn topic_color(id: &str) -> egui::Color32 {
 pub fn equations_ui(
     mut contexts: EguiContexts,
     mut state: ResMut<EquationsUiState>,
+    mut tex_cache: ResMut<eqsvg::EqTextures>,
     mut next_app_state: ResMut<NextState<AppState>>,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
+
+    // Pre-rasterize every equation that has a pre-rendered SVG (cached after the
+    // first frame). Done up front so the render closures below only read the
+    // cache, avoiding a mutable borrow inside egui's nested UI closures.
+    for topic in TOPICS {
+        for group in topic.groups {
+            for eq in group.equations {
+                eqsvg::texture(ctx, &mut tex_cache, eq.latex);
+            }
+        }
+    }
+    let tex_cache = &*tex_cache;
+
+    // Keyboard shortcuts — [S] focuses the search box, [X] clears it. Guarded so
+    // they don't fire while the user is already typing in the search field.
+    let focus_search = !ctx.wants_keyboard_input() && crate::shortcuts::typed(ctx, "s");
+    let clear_search = !ctx.wants_keyboard_input() && crate::shortcuts::typed(ctx, "x");
 
     let mut style = (*ctx.style()).clone();
     style.visuals.window_fill         = egui::Color32::from_rgb(13,  13,  20);
@@ -76,12 +96,14 @@ pub fn equations_ui(
         // Search bar
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new("[S]").size(13.0).color(egui::Color32::from_rgb(130, 120, 200)));
-            ui.add(
+            let resp = ui.add(
                 egui::TextEdit::singleline(&mut state.search)
                     .hint_text("Search equations, descriptions, variables...")
                     .desired_width(f32::INFINITY),
             );
-            if !state.search.is_empty() && ui.small_button("[X]").clicked() {
+            if focus_search { resp.request_focus(); }
+            let clear_clicked = !state.search.is_empty() && ui.small_button("[X]").clicked();
+            if clear_search || clear_clicked {
                 state.search.clear();
             }
         });
@@ -120,7 +142,6 @@ pub fn equations_ui(
         let q = state.search.to_lowercase();
         let active_id = state.active_topic;
         let mut expanded = state.expanded_card;
-        let mut go_to_sim: Option<AppState> = None;
 
         egui::ScrollArea::vertical()
             .id_salt("eq_scroll")
@@ -162,20 +183,6 @@ pub fn equations_ui(
                                 .size(13.0)
                                 .color(egui::Color32::from_rgb(100, 95, 130)),
                         );
-
-                        // Simulate button — only for topics that have a sim
-                        if AppState::sim_for_topic(topic.id).is_some() {
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                let sim_btn = egui::Button::new(
-                                    egui::RichText::new("[>] Simulate").size(12.0).color(col),
-                                )
-                                .fill(col.gamma_multiply(0.15))
-                                .stroke(egui::Stroke::new(1.0, col.gamma_multiply(0.6)));
-                                if ui.add(sim_btn).clicked() {
-                                    go_to_sim = AppState::sim_for_topic(topic.id);
-                                }
-                            });
-                        }
                     });
                     ui.add_space(6.0);
 
@@ -219,7 +226,7 @@ pub fn equations_ui(
                                     };
 
                                     let (rect, resp) = ui.allocate_exact_size(
-                                        egui::vec2(col_w, if is_open { 120.0 } else { 80.0 }),
+                                        egui::vec2(col_w, if is_open { 138.0 } else { 96.0 }),
                                         egui::Sense::click(),
                                     );
 
@@ -234,12 +241,25 @@ pub fn equations_ui(
                                     let mut child = ui.child_ui(inner, egui::Layout::top_down(egui::Align::LEFT), None);
 
                                     child.add_space(3.0);
-                                    child.label(
-                                        egui::RichText::new(eq.formula)
-                                            .size(15.0).strong()
-                                            .color(egui::Color32::from_rgb(240, 236, 255))
-                                            .monospace(),
-                                    );
+                                    // Pre-rendered LaTeX image if available, else plaintext.
+                                    if let Some(tex) = tex_cache.get(eq.latex) {
+                                        let mut disp = eqsvg::display_size(&tex);
+                                        // Shrink to fit the card width if a long equation overflows.
+                                        let avail = child.available_width();
+                                        if avail > 1.0 && disp.x > avail {
+                                            disp *= avail / disp.x;
+                                        }
+                                        child.add(egui::Image::from_texture(
+                                            egui::load::SizedTexture::new(tex.id(), disp),
+                                        ));
+                                    } else {
+                                        child.label(
+                                            egui::RichText::new(eq.formula)
+                                                .size(15.0).strong()
+                                                .color(egui::Color32::from_rgb(240, 236, 255))
+                                                .monospace(),
+                                        );
+                                    }
                                     child.add_space(4.0);
                                     child.label(
                                         egui::RichText::new(eq.description)
@@ -281,11 +301,6 @@ pub fn equations_ui(
             });
 
         state.expanded_card = expanded;
-
-        // Deferred state transition (can't borrow next_app_state inside scroll closure)
-        if let Some(sim_state) = go_to_sim {
-            next_app_state.set(sim_state);
-        }
     });
 
     Ok(())

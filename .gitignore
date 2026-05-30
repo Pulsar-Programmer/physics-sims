@@ -1,1 +1,6 @@
 /target
+/tools/node_modules
+/tools/package-lock.json
+/.vercel
+/.claude
+/dist

@@ -40,6 +40,7 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut sim: ResMut<ForceSimState>,
+    mut ambient: ResMut<GlobalAmbientLight>,
     mut cam_q: Query<&mut Transform, With<AppCamera>>,
 ) {
     *sim = ForceSimState::default();
@@ -48,7 +49,8 @@ fn setup(
         *tf = Transform::from_xyz(0.0, 8.0, 18.0).looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::Y);
     }
 
-    commands.spawn((AmbientLight { brightness: 500.0, ..default() }, SimEntity));
+    // Scene-wide ambient via the global resource (see kinematics::setup).
+    ambient.brightness = 500.0;
     commands.spawn((
         DirectionalLight { illuminance: 8000.0, shadows_enabled: true, ..default() },
         Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.9, 0.3, 0.0)),
@@ -131,7 +133,7 @@ fn ui(
 
     egui::SidePanel::left("force_panel").exact_width(290.0).show(ctx, |ui| {
         ui.add_space(8.0);
-        if ui.button("<- Back to Equations").clicked() { next_state.set(AppState::EquationsReference); }
+        if ui.button("<- Back to Problems").clicked() { next_state.set(AppState::ProblemsMenu); }
         ui.add_space(10.0);
         ui.label(egui::RichText::new("Force & Dynamics").size(18.0).strong()
             .color(egui::Color32::from_rgb(249, 123, 79)));
