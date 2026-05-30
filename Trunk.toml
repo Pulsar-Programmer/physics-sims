@@ -1,0 +1,9 @@
+[[hooks]]
+stage = "pre_build"
+command = "echo"
+command_arguments = ["Building physics sims..."]
+
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "/"
