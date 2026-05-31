@@ -96,23 +96,35 @@ pub fn problems_menu_ui(
             if sim_row(ui, "Projectile Lab", "Graph x(t)/y(t), spawn projectiles, scrub time", blue) {
                 next_state.set(AppState::SimProjectileLab);
             }
+            if sim_row(ui, "Projectile Motion (3D)", "3D launch — range, max height, time of flight", blue) {
+                next_state.set(AppState::SimKinematics);
+            }
 
-            for unit in [
-                "Forces & Dynamics",
-                "Work & Energy",
-                "Linear Momentum",
-                "Rotation",
-                "Oscillations (SHM)",
-                "Gravitation",
-            ] {
+            for unit in ["Forces & Dynamics", "Work & Energy"] {
+                unit_heading(ui, unit);
+                coming_soon(ui);
+            }
+
+            unit_heading(ui, "Linear Momentum");
+            if sim_row(ui, "Collisions & Explosions (3D)", "Elastic, perfectly inelastic & explosion/recoil", egui::Color32::from_rgb(255, 204, 77)) {
+                next_state.set(AppState::SimMomentum);
+            }
+
+            for unit in ["Rotation", "Oscillations (SHM)", "Gravitation"] {
                 unit_heading(ui, unit);
                 coming_soon(ui);
             }
 
             // ── Electricity & Magnetism ──
             section_header(ui, "ELECTRICITY & MAGNETISM");
+            let red = egui::Color32::from_rgb(255, 120, 120);
+
+            unit_heading(ui, "Electrostatics");
+            if sim_row(ui, "Charge Lab", "Coulomb force, E-field, potential & field lines", red) {
+                next_state.set(AppState::SimElectrostatics);
+            }
+
             for unit in [
-                "Electrostatics",
                 "Conductors & Capacitors",
                 "Circuits",
                 "Magnetic Fields",
@@ -132,11 +144,9 @@ pub fn problems_menu_ui(
             );
             ui.add_space(4.0);
 
-            let sims: [(&str, &str, AppState, egui::Color32); 5] = [
-                ("Projectile Motion (3D)", "Kinematics in two dimensions", AppState::SimKinematics, egui::Color32::from_rgb(79, 156, 249)),
+            let sims: [(&str, &str, AppState, egui::Color32); 3] = [
                 ("Force & Dynamics (3D)", "Newton's laws & free-body analysis", AppState::SimForce, egui::Color32::from_rgb(249, 123, 79)),
                 ("Energy & Springs (3D)", "Work, energy & elastic potential", AppState::SimEnergy, egui::Color32::from_rgb(72, 199, 142)),
-                ("Momentum & Collisions (3D)", "Conservation & impulse", AppState::SimMomentum, egui::Color32::from_rgb(255, 204, 77)),
                 ("Rotation & Torque (3D)", "Angular motion & rotational dynamics", AppState::SimRotation, egui::Color32::from_rgb(171, 89, 236)),
             ];
             ui.add_space(4.0);

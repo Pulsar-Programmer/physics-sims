@@ -12,6 +12,10 @@
             width: 100% !important;
             height: 100% !important;
             display: block;
+            /* Keep drag/scroll/selection gestures inside the canvas, not the page. */
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
     </style>
 </head>

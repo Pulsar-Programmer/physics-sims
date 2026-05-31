@@ -11,6 +11,7 @@ use fasteval::{Compiler, Evaler};
 use std::collections::BTreeMap;
 
 use super::expr;
+use super::plot2d::{self, Plot};
 use crate::state::AppState;
 
 pub struct ProjectileLabPlugin;
@@ -271,46 +272,6 @@ impl Default for ProjectileLab {
     }
 }
 
-// ─── World <-> screen transform ─────────────────────────────────────────────
-
-struct Plot {
-    center: egui::Vec2,
-    scale: f32,
-    center_px: egui::Pos2,
-}
-
-impl Plot {
-    fn w2s(&self, wx: f32, wy: f32) -> egui::Pos2 {
-        egui::pos2(
-            self.center_px.x + (wx - self.center.x) * self.scale,
-            self.center_px.y - (wy - self.center.y) * self.scale,
-        )
-    }
-    fn s2w(&self, p: egui::Pos2) -> egui::Vec2 {
-        egui::vec2(
-            self.center.x + (p.x - self.center_px.x) / self.scale,
-            self.center.y - (p.y - self.center_px.y) / self.scale,
-        )
-    }
-}
-
-/// A "nice" grid step (1/2/5 × 10ⁿ) giving roughly `target_px` spacing.
-fn nice_step(scale: f32, target_px: f32) -> f32 {
-    let raw = target_px / scale; // world units per target spacing
-    let mag = 10f32.powf(raw.log10().floor());
-    let norm = raw / mag;
-    let n = if norm <= 1.0 {
-        1.0
-    } else if norm <= 2.0 {
-        2.0
-    } else if norm <= 5.0 {
-        5.0
-    } else {
-        10.0
-    };
-    n * mag
-}
-
 // ─── Intersections ──────────────────────────────────────────────────────────
 
 const INTERSECT_TOL: f64 = 0.15; // world units — "same point" threshold
@@ -453,8 +414,11 @@ fn ui(mut contexts: EguiContexts, mut next_state: ResMut<NextState<AppState>>, m
         }
     }
 
-    tools_bar(ctx, &mut lab);
+    // Order matters: the left panel is created first so it spans the full height;
+    // the Tools bar is then confined to the area to its right (offset, pops down
+    // over the plane only — it no longer pushes the left panel down).
     left_panel(ctx, &mut next_state, &mut lab);
+    tools_bar(ctx, &mut lab);
     plane(ctx, &mut lab);
 
     // Keep repainting while animating.
@@ -482,7 +446,7 @@ fn tools_bar(ctx: &egui::Context, lab: &mut ProjectileLab) {
 
         if lab.show_tools {
             ui.separator();
-            egui::CollapsingHeader::new("Intersect — do they meet?")
+            egui::CollapsingHeader::new("Intersection Detection")
                 .default_open(true)
                 .show(ui, |ui| {
                     ui.label(
@@ -696,82 +660,9 @@ fn plane(ctx: &egui::Context, lab: &mut ProjectileLab) {
             ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
         let rect = resp.rect;
 
-        // Pan (drag).
-        if resp.dragged() {
-            let d = resp.drag_delta();
-            lab.center.x -= d.x / lab.scale;
-            lab.center.y += d.y / lab.scale;
-        }
-        // Zoom (scroll), anchored at the pointer like Desmos.
-        if resp.hovered() {
-            let scroll = ctx.input(|i| i.smooth_scroll_delta.y);
-            if scroll.abs() > 0.0 {
-                if let Some(ptr) = resp.hover_pos() {
-                    let pre = Plot { center: lab.center, scale: lab.scale, center_px: rect.center() };
-                    let w = pre.s2w(ptr);
-                    lab.scale = (lab.scale * (scroll * 0.0015).exp()).clamp(1.0, 4000.0);
-                    let post = Plot { center: lab.center, scale: lab.scale, center_px: rect.center() };
-                    // Shift center so the world point under the cursor stays fixed.
-                    let after = post.w2s(w.x, w.y);
-                    lab.center.x += (after.x - ptr.x) / lab.scale;
-                    lab.center.y -= (after.y - ptr.y) / lab.scale;
-                }
-            }
-        }
-
+        plot2d::handle_pan_zoom(ctx, &resp, rect, &mut lab.center, &mut lab.scale);
         let plot = Plot { center: lab.center, scale: lab.scale, center_px: rect.center() };
-        painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(10, 10, 16));
-
-        // Visible world bounds.
-        let tl = plot.s2w(rect.left_top());
-        let br = plot.s2w(rect.right_bottom());
-        let (min_x, max_x) = (tl.x, br.x);
-        let (min_y, max_y) = (br.y, tl.y);
-
-        // Grid + axis ticks.
-        let step = nice_step(lab.scale, 72.0);
-        let grid = egui::Stroke::new(1.0, egui::Color32::from_rgb(30, 30, 46));
-        let axis = egui::Stroke::new(1.5, egui::Color32::from_rgb(90, 90, 130));
-        let label_col = egui::Color32::from_rgb(110, 110, 150);
-
-        let mut gx = (min_x / step).floor() * step;
-        while gx <= max_x {
-            let x_px = plot.w2s(gx, 0.0).x;
-            painter.line_segment([egui::pos2(x_px, rect.top()), egui::pos2(x_px, rect.bottom())], grid);
-            if gx.abs() > step * 0.5 {
-                painter.text(
-                    egui::pos2(x_px + 2.0, plot.w2s(0.0, 0.0).y.clamp(rect.top(), rect.bottom() - 12.0) + 2.0),
-                    egui::Align2::LEFT_TOP,
-                    format!("{gx:.0}"),
-                    egui::FontId::proportional(10.0),
-                    label_col,
-                );
-            }
-            gx += step;
-        }
-        let mut gy = (min_y / step).floor() * step;
-        while gy <= max_y {
-            let y_px = plot.w2s(0.0, gy).y;
-            painter.line_segment([egui::pos2(rect.left(), y_px), egui::pos2(rect.right(), y_px)], grid);
-            if gy.abs() > step * 0.5 {
-                painter.text(
-                    egui::pos2(plot.w2s(0.0, 0.0).x.clamp(rect.left() + 2.0, rect.right()) + 2.0, y_px + 2.0),
-                    egui::Align2::LEFT_TOP,
-                    format!("{gy:.0}"),
-                    egui::FontId::proportional(10.0),
-                    label_col,
-                );
-            }
-            gy += step;
-        }
-        // Axes (x=0, y=0).
-        let origin = plot.w2s(0.0, 0.0);
-        if origin.x >= rect.left() && origin.x <= rect.right() {
-            painter.line_segment([egui::pos2(origin.x, rect.top()), egui::pos2(origin.x, rect.bottom())], axis);
-        }
-        if origin.y >= rect.top() && origin.y <= rect.bottom() {
-            painter.line_segment([egui::pos2(rect.left(), origin.y), egui::pos2(rect.right(), origin.y)], axis);
-        }
+        plot2d::draw_grid(&painter, rect, &plot);
 
         // Projectile trajectories + current-time markers.
         let n = 256;
@@ -837,18 +728,6 @@ mod tests {
         let c = Compiled::new("14.142*t - 4.9*t^2").unwrap();
         let v = c.eval(2.0).unwrap();
         assert!((v - (14.142 * 2.0 - 4.9 * 4.0)).abs() < 1e-9, "got {v}");
-    }
-
-    #[test]
-    fn world_screen_roundtrip() {
-        let plot = Plot {
-            center: egui::vec2(20.0, 12.0),
-            scale: 12.0,
-            center_px: egui::pos2(400.0, 300.0),
-        };
-        let p = plot.w2s(5.0, 7.0);
-        let w = plot.s2w(p);
-        assert!((w.x - 5.0).abs() < 1e-3 && (w.y - 7.0).abs() < 1e-3, "got {w:?}");
     }
 
     #[test]

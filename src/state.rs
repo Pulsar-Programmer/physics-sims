@@ -7,6 +7,7 @@ pub enum AppState {
     EquationsReference,
     ProblemsMenu,
     SimProjectileLab,
+    SimElectrostatics,
     SimKinematics,
     SimForce,
     SimEnergy,

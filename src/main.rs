@@ -10,6 +10,7 @@ mod simulations;
 
 use simulations::{
     projectile_lab::ProjectileLabPlugin,
+    electrostatics::ElectrostaticsLabPlugin,
     kinematics::KinematicsPlugin,
     force::ForcePlugin,
     energy::EnergyPlugin,
@@ -25,7 +26,9 @@ fn main() {
                     title: "AP Physics C — Interactive Reference".to_string(),
                     canvas: Some("#bevy".to_string()),
                     fit_canvas_to_parent: true,
-                    prevent_default_event_handling: false,
+                    // true so drags/scrolls on the canvas stay in the app instead of
+                    // panning/selecting the surrounding web page.
+                    prevent_default_event_handling: true,
                     ..default()
                 }),
                 ..default()
@@ -47,6 +50,7 @@ fn main() {
         .add_plugins(problems::ProblemsMenuPlugin)
         .add_plugins(equations::EquationsPlugin)
         .add_plugins(ProjectileLabPlugin)
+        .add_plugins(ElectrostaticsLabPlugin)
         .add_plugins(KinematicsPlugin)
         .add_plugins(ForcePlugin)
         .add_plugins(EnergyPlugin)

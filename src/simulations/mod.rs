@@ -1,5 +1,7 @@
 pub mod expr;
+pub mod plot2d;
 pub mod projectile_lab;
+pub mod electrostatics;
 pub mod kinematics;
 pub mod force;
 pub mod energy;
