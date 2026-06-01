@@ -629,28 +629,29 @@ fn left_panel(ctx: &egui::Context, next_state: &mut NextState<AppState>, lab: &m
                     lab.projectiles
                         .push(Projectile::new(&format!("Projectile {}", n + 1), col, "10*t", "20 - 4.9*t^2"));
                 }
-            });
 
-            // ── Live values at current t ──
-            ui.separator();
-            ui.label(egui::RichText::new("Live values").strong());
-            let t = lab.t;
-            for p in &lab.projectiles {
-                if !p.enabled {
-                    continue;
+                // ── Live values at current t ── (kept inside the scroll area so
+                // they remain reachable when the projectile list is long).
+                ui.separator();
+                ui.label(egui::RichText::new("Live values").strong());
+                let t = lab.t;
+                for p in &lab.projectiles {
+                    if !p.enabled {
+                        continue;
+                    }
+                    if let Some((x, y)) = p.pos(t) {
+                        let (vx, vy) = p.vel(t).unwrap_or((f64::NAN, f64::NAN));
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "{}:  x={:.2}  y={:.2}   v.x={:.2}  v.y={:.2}",
+                                p.name, x, y, vx, vy
+                            ))
+                            .size(11.0)
+                            .color(p.color),
+                        );
+                    }
                 }
-                if let Some((x, y)) = p.pos(t) {
-                    let (vx, vy) = p.vel(t).unwrap_or((f64::NAN, f64::NAN));
-                    ui.label(
-                        egui::RichText::new(format!(
-                            "{}:  x={:.2}  y={:.2}   v.x={:.2}  v.y={:.2}",
-                            p.name, x, y, vx, vy
-                        ))
-                        .size(11.0)
-                        .color(p.color),
-                    );
-                }
-            }
+            });
         });
 }
 

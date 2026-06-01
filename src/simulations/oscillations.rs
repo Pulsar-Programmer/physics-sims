@@ -352,7 +352,7 @@ fn left_panel(ctx: &egui::Context, next_state: &mut NextState<AppState>, lab: &m
                     val_row(ui, "θ(t)", format!("{:+.2}°", lab.theta().to_degrees()), blue);
                     ui.add_space(2.0);
                     ui.label(
-                        egui::RichText::new("T depends on L and g only — not on mass or (small) amplitude.")
+                        egui::RichText::new("T depends on L and g only not on mass or (small) amplitude.")
                             .size(11.0)
                             .color(green),
                     );
@@ -396,7 +396,7 @@ fn body_name(b: Body) -> &'static str {
 fn mode_blurb(m: Mode) -> &'static str {
     match m {
         Mode::MassSpring => "Displace the block and let it go. Watch speed peak at the centre and acceleration peak at the ends.",
-        Mode::SimplePendulum => "A point bob on a light string. Change the mass and amplitude — the period won't budge.",
+        Mode::SimplePendulum => "A point bob on a light string. Change the mass and amplitude the period won't budge.",
         Mode::Energy => "Energy sloshes between kinetic and potential while the total stays put. They're equal at x = A/√2.",
         Mode::DiffEq => "F = −kx gives a = −ω²x, whose solution is a cosine. Set x₀ and v₀ to fix the amplitude and phase.",
         Mode::Physical => "A rigid body swinging about a pivot. The period needs the moment of inertia, not just the mass.",
@@ -754,7 +754,7 @@ fn draw_simple_pendulum(painter: &egui::Painter, rect: egui::Rect, lab: &OscLab)
         painter,
         egui::pos2(rect.center().x, rect.bottom() - 40.0),
         egui::Align2::CENTER_BOTTOM,
-        "Change mass or amplitude — the period stays the same.",
+        "Change mass or amplitude the period stays the same.",
         13.0,
         egui::Color32::from_rgb(120, 220, 150),
     );

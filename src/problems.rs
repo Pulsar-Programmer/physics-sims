@@ -49,6 +49,7 @@ fn sim_row(ui: &mut egui::Ui, label: &str, desc: &str, col: egui::Color32) -> bo
 }
 
 /// A muted placeholder for a unit with no simulations yet.
+#[allow(dead_code)]
 fn coming_soon(ui: &mut egui::Ui) {
     ui.label(
         egui::RichText::new("    Coming soon")
@@ -96,13 +97,29 @@ pub fn problems_menu_ui(
             if sim_row(ui, "Projectile Lab", "Graph x(t)/y(t), spawn projectiles, scrub time", blue) {
                 next_state.set(AppState::SimProjectileLab);
             }
-            if sim_row(ui, "Projectile Motion (3D)", "3D launch — range, max height, time of flight", blue) {
+            if sim_row(ui, "Projectile Motion (3D)", "3D launch range, max height, time of flight", blue) {
                 next_state.set(AppState::SimKinematics);
             }
 
-            for unit in ["Forces & Dynamics", "Work & Energy"] {
-                unit_heading(ui, unit);
-                coming_soon(ui);
+            let orange = egui::Color32::from_rgb(249, 123, 79);
+            unit_heading(ui, "Forces & Dynamics");
+            if sim_row(ui, "Atwood's Machine", "Classic pulley & modified table version acceleration & tension", orange) {
+                next_state.set(AppState::SimAtwood);
+            }
+            if sim_row(ui, "The Ramp (Inclined Plane)", "Angle, mass, friction (μs/μk) resolve forces, find a up vs. down", orange) {
+                next_state.set(AppState::SimRamp);
+            }
+            if sim_row(ui, "Two Blocks", "Stacked static-friction limit & side-by-side contact force", orange) {
+                next_state.set(AppState::SimBlocks);
+            }
+
+            let green = egui::Color32::from_rgb(72, 199, 142);
+            unit_heading(ui, "Work & Energy");
+            if sim_row(ui, "Energy on a Ramp", "Block → spring (energy method, ±friction) & power on an incline", green) {
+                next_state.set(AppState::SimEnergyRamp);
+            }
+            if sim_row(ui, "Spring-Launched Projectile", "½kx² → ½mv₀² → full projectile flight", green) {
+                next_state.set(AppState::SimSpringLaunch);
             }
 
             unit_heading(ui, "Linear Momentum");
@@ -110,8 +127,17 @@ pub fn problems_menu_ui(
                 next_state.set(AppState::SimMomentum);
             }
 
+            let purple = egui::Color32::from_rgb(171, 89, 236);
             unit_heading(ui, "Rotation");
-            coming_soon(ui);
+            if sim_row(ui, "Rolling & Torque", "Shape race down a ramp & pulley + hanging mass (τ = Iα)", purple) {
+                next_state.set(AppState::SimRolling);
+            }
+            if sim_row(ui, "Inertia & Center of Mass", "Σmx/Σm, I = ∫r²dm for rods/disks/spheres & parallel axis", purple) {
+                next_state.set(AppState::SimInertia);
+            }
+            if sim_row(ui, "Angular Momentum & Equilibrium", "Spinning student, stick collision & beam statics", purple) {
+                next_state.set(AppState::SimAngular);
+            }
 
             unit_heading(ui, "Oscillations (SHM)");
             if sim_row(ui, "Oscillations Lab", "Spring, pendulum, energy, F = −kx & physical pendulum", egui::Color32::from_rgb(120, 200, 160)) {
@@ -119,7 +145,9 @@ pub fn problems_menu_ui(
             }
 
             unit_heading(ui, "Gravitation");
-            coming_soon(ui);
+            if sim_row(ui, "Orbital Mechanics", "Circular orbits, Kepler's 3rd law, energy & escape velocity", egui::Color32::from_rgb(120, 180, 255)) {
+                next_state.set(AppState::SimOrbit);
+            }
 
             // ── Electricity & Magnetism ──
             section_header(ui, "ELECTRICITY & MAGNETISM");
@@ -129,21 +157,52 @@ pub fn problems_menu_ui(
             if sim_row(ui, "Charge Lab", "Coulomb force, E-field, potential & field lines", red) {
                 next_state.set(AppState::SimElectrostatics);
             }
+            if sim_row(ui, "Continuous Charge", "E from a ring, finite line & infinite line (dq integration)", red) {
+                next_state.set(AppState::SimContinuousCharge);
+            }
 
-            for unit in [
-                "Conductors & Capacitors",
-                "Circuits",
-                "Magnetic Fields",
-                "Electromagnetic Induction",
-            ] {
-                unit_heading(ui, unit);
-                coming_soon(ui);
+            unit_heading(ui, "Gauss's Law");
+            if sim_row(ui, "Gauss's Law Lab", "Sphere, cylinder, plane, plates & conductor E(r) profiles", red) {
+                next_state.set(AppState::SimGauss);
+            }
+
+            unit_heading(ui, "Electric Potential");
+            if sim_row(ui, "Potential Lab", "V from a ring & charged sphere; recover E = −dV/dr", egui::Color32::from_rgb(255, 170, 90)) {
+                next_state.set(AppState::SimPotential);
+            }
+
+            let cyan = egui::Color32::from_rgb(120, 200, 230);
+            unit_heading(ui, "Capacitance");
+            if sim_row(ui, "Capacitor Geometries", "Parallel-plate, cylindrical & spherical C, Q, U, E", cyan) {
+                next_state.set(AppState::SimCapacitor);
+            }
+            if sim_row(ui, "Networks & Dielectrics", "Series/parallel combos & dielectric (connected vs. isolated)", cyan) {
+                next_state.set(AppState::SimCapNetwork);
+            }
+
+            unit_heading(ui, "Circuits");
+            if sim_row(ui, "Circuits Lab", "Two-loop Kirchhoff, Wheatstone bridge & RC transients", egui::Color32::from_rgb(255, 210, 100)) {
+                next_state.set(AppState::SimCircuits);
+            }
+
+            let indigo = egui::Color32::from_rgb(150, 170, 255);
+            unit_heading(ui, "Magnetic Fields");
+            if sim_row(ui, "Charges in Fields", "Lorentz force, circular motion & velocity selector", indigo) {
+                next_state.set(AppState::SimMagCharges);
+            }
+            if sim_row(ui, "Currents & Fields", "Force on a wire, loop torque & wire field / two-wire force", indigo) {
+                next_state.set(AppState::SimMagCurrents);
+            }
+
+            unit_heading(ui, "Electromagnetic Induction");
+            if sim_row(ui, "Inductors & Oscillations", "RL build-up/decay, mutual M, LC & RLC damping", egui::Color32::from_rgb(140, 220, 200)) {
+                next_state.set(AppState::SimInductors);
             }
 
             // ── 3D test sims ──
             section_header(ui, "3D (TEST)");
             ui.label(
-                egui::RichText::new("Early 3D experiments — kept for reference.")
+                egui::RichText::new("Early 3D experiments kept for reference.")
                     .size(11.0)
                     .italics()
                     .color(egui::Color32::from_rgb(80, 75, 110)),

@@ -14,9 +14,27 @@ use simulations::{
     oscillations::OscillationsLabPlugin,
     kinematics::KinematicsPlugin,
     force::ForcePlugin,
+    atwood::AtwoodLabPlugin,
+    ramp::RampLabPlugin,
+    blocks::BlocksLabPlugin,
     energy::EnergyPlugin,
+    energy_ramp::EnergyRampPlugin,
+    spring_launch::SpringLaunchPlugin,
     momentum::MomentumPlugin,
     rotation::RotationPlugin,
+    rolling_torque::RollingTorquePlugin,
+    inertia_cm::InertiaCmPlugin,
+    angular_lab::AngularLabPlugin,
+    orbit::OrbitLabPlugin,
+    continuous_charge::ContinuousChargePlugin,
+    gauss::GaussLabPlugin,
+    potential::PotentialLabPlugin,
+    capacitor::CapacitorLabPlugin,
+    cap_network::CapNetworkPlugin,
+    circuits::CircuitsLabPlugin,
+    mag_charges::MagChargesPlugin,
+    mag_currents::MagCurrentsPlugin,
+    inductors::InductorsLabPlugin,
 };
 
 fn main() {
@@ -55,9 +73,27 @@ fn main() {
         .add_plugins(OscillationsLabPlugin)
         .add_plugins(KinematicsPlugin)
         .add_plugins(ForcePlugin)
+        .add_plugins(AtwoodLabPlugin)
+        .add_plugins(RampLabPlugin)
+        .add_plugins(BlocksLabPlugin)
         .add_plugins(EnergyPlugin)
+        .add_plugins(EnergyRampPlugin)
+        .add_plugins(SpringLaunchPlugin)
         .add_plugins(MomentumPlugin)
         .add_plugins(RotationPlugin)
+        .add_plugins(RollingTorquePlugin)
+        .add_plugins(InertiaCmPlugin)
+        .add_plugins(AngularLabPlugin)
+        .add_plugins(OrbitLabPlugin)
+        .add_plugins(ContinuousChargePlugin)
+        .add_plugins(GaussLabPlugin)
+        .add_plugins(PotentialLabPlugin)
+        .add_plugins(CapacitorLabPlugin)
+        .add_plugins(CapNetworkPlugin)
+        .add_plugins(CircuitsLabPlugin)
+        .add_plugins(MagChargesPlugin)
+        .add_plugins(MagCurrentsPlugin)
+        .add_plugins(InductorsLabPlugin)
         // One persistent Camera3d tagged PrimaryEguiContext.
         // bevy_egui 0.39 attaches its context to this specific camera.
         // All screens — menu, equations, and every sim — share it.
