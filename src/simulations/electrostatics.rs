@@ -494,8 +494,19 @@ fn draw_field_lines(painter: &egui::Painter, rect: egui::Rect, plot: &Plot, lab:
 
 fn draw_potential(painter: &egui::Painter, rect: egui::Rect, plot: &Plot, lab: &ChargeLab) {
     let cell = 11.0_f32;
-    // Auto contrast: sample max |V|.
-    let mut vmax = 1e-6_f32;
+    // Contrast reference. Using the on-screen max |V| breaks down badly: when a
+    // charge is visible, some sample cell lands right on top of it where r hits
+    // the softening floor (EPS), so |V| ~ k/EPS spikes ~10x larger than anywhere
+    // else, flattening every other cell to near-zero alpha (the heatmap only
+    // "appeared" once charges were dragged off screen). Instead scale by a fixed
+    // reference: the potential a charge produces a few cells away. tanh() lets
+    // the few cells right at a charge saturate without distorting the rest.
+    let d_ref = (4.0 * cell / plot.scale).max(EPS); // world-space, ~4 cells out
+    let vref = lab
+        .charges
+        .iter()
+        .map(|c| lab.k * c.q.abs() / d_ref)
+        .fold(1e-6_f32, f32::max);
     let mut cells = vec![];
     let mut py = rect.top();
     while py < rect.bottom() {
@@ -503,14 +514,13 @@ fn draw_potential(painter: &egui::Painter, rect: egui::Rect, plot: &Plot, lab: &
         while px < rect.right() {
             let w = plot.s2w(egui::pos2(px + cell * 0.5, py + cell * 0.5));
             let v = lab.potential_at(w);
-            vmax = vmax.max(v.abs());
             cells.push((px, py, v));
             px += cell;
         }
         py += cell;
     }
     for (px, py, v) in cells {
-        let t = (v / vmax).tanh(); // -1..1
+        let t = (v / vref).tanh(); // -1..1
         let col = if t >= 0.0 {
             egui::Color32::from_rgba_unmultiplied(255, 70, 70, (t * 150.0) as u8)
         } else {

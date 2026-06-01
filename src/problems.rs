@@ -110,10 +110,16 @@ pub fn problems_menu_ui(
                 next_state.set(AppState::SimMomentum);
             }
 
-            for unit in ["Rotation", "Oscillations (SHM)", "Gravitation"] {
-                unit_heading(ui, unit);
-                coming_soon(ui);
+            unit_heading(ui, "Rotation");
+            coming_soon(ui);
+
+            unit_heading(ui, "Oscillations (SHM)");
+            if sim_row(ui, "Oscillations Lab", "Spring, pendulum, energy, F = −kx & physical pendulum", egui::Color32::from_rgb(120, 200, 160)) {
+                next_state.set(AppState::SimOscillations);
             }
+
+            unit_heading(ui, "Gravitation");
+            coming_soon(ui);
 
             // ── Electricity & Magnetism ──
             section_header(ui, "ELECTRICITY & MAGNETISM");

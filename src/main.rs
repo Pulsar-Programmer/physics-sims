@@ -11,6 +11,7 @@ mod simulations;
 use simulations::{
     projectile_lab::ProjectileLabPlugin,
     electrostatics::ElectrostaticsLabPlugin,
+    oscillations::OscillationsLabPlugin,
     kinematics::KinematicsPlugin,
     force::ForcePlugin,
     energy::EnergyPlugin,
@@ -51,6 +52,7 @@ fn main() {
         .add_plugins(equations::EquationsPlugin)
         .add_plugins(ProjectileLabPlugin)
         .add_plugins(ElectrostaticsLabPlugin)
+        .add_plugins(OscillationsLabPlugin)
         .add_plugins(KinematicsPlugin)
         .add_plugins(ForcePlugin)
         .add_plugins(EnergyPlugin)

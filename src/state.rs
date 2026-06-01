@@ -13,4 +13,5 @@ pub enum AppState {
     SimEnergy,
     SimMomentum,
     SimRotation,
+    SimOscillations,
 }

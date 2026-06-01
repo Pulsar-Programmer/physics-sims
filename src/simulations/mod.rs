@@ -7,6 +7,7 @@ pub mod force;
 pub mod energy;
 pub mod momentum;
 pub mod rotation;
+pub mod oscillations;
 
 use bevy::prelude::*;
 
